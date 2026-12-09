@@ -1,0 +1,50 @@
+{
+  "engine_reference": "v2.3.0",
+  "runner": "project-specific Playwright + arithmetic tests; not engine CLI",
+  "source_sha256": "f497cd7a2e77eb16cb039f98bdf75059e04a4688cbf5c11092011e42a5a794b6",
+  "results": [
+    {
+      "check": "Arithmetic, unique options, balanced mixed rounds, no repeated questions",
+      "status": "PASS",
+      "details": "18000"
+    },
+    {
+      "check": "Seven responsive widths, touch targets, unique IDs, RTL equation order",
+      "status": "PASS",
+      "details": "320,390,590,768,780,1024,1440"
+    },
+    {
+      "check": "Complete round, feedback, double-click protection, score, review",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "Language switch, keyboard, best score (storage mock), pause/resume, timeout",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "Self-contained HTML playable with network disabled via in-memory document",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "Browser JavaScript errors",
+      "status": "PASS",
+      "details": "0"
+    },
+    {
+      "check": "WCAG text token contrast (light palette)",
+      "status": "PASS",
+      "details": "9 pairs, minimum 5.68:1"
+    }
+  ],
+  "not_tested": [
+    "official engine CLI/release_check.py",
+    "real iOS/iPadOS hardware and Safari",
+    "axe-core",
+    "dark theme",
+    "service-worker offline over HTTP (local HTTP blocked)",
+    "native persistence (storage mocked)"
+  ]
+}
