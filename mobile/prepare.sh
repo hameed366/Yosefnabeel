@@ -10,7 +10,7 @@ cd mobile/build
 cat > package.json <<'JSON'
 {"name":"youssef-math-compass","version":"1.0.0","private":true}
 JSON
-npm install --save-exact "@capacitor/core@7" "@capacitor/cli@7" "@capacitor/$platform@7"
+npm install --save-exact "@capacitor/core@7" "@capacitor/cli@7" "@capacitor/$platform@7" "@capacitor-community/text-to-speech@7"
 cat > capacitor.config.json <<'JSON'
 {"appId":"com.hameedmath.youssefnabeel","appName":"بوصلة الحساب","webDir":"www","ios":{"contentInset":"automatic"},"android":{"allowMixedContent":false}}
 JSON
