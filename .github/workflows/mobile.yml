@@ -1,0 +1,94 @@
+name: Build Youssef mobile apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - manifest.webmanifest
+      - sw.js
+      - 'icon-*.png'
+      - 'mobile/**'
+      - '.github/workflows/mobile.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Prepare bundled game
+        run: bash mobile/prepare.sh android
+      - name: Generate Android project
+        run: cd mobile/build && npx cap add android
+      - name: Apply game icons
+        run: python3 mobile/icons.py android
+      - name: Compile and sign debug APK
+        working-directory: mobile/build/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Verify APK
+        run: |
+          mkdir -p artifacts
+          cp mobile/build/android/app/build/outputs/apk/debug/app-debug.apk artifacts/Youssef-Math-Compass.apk
+          test -s artifacts/Youssef-Math-Compass.apk
+          unzip -t artifacts/Youssef-Math-Compass.apk
+          unzip -l artifacts/Youssef-Math-Compass.apk | grep 'assets/public/index.html'
+          unzip -p artifacts/Youssef-Math-Compass.apk assets/public/index.html | cmp - index.html
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$signer" verify --verbose artifacts/Youssef-Math-Compass.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Youssef-Android-APK
+          path: artifacts/Youssef-Math-Compass.apk
+          if-no-files-found: error
+  ios:
+    name: iPhone and iPad unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare bundled game
+        run: bash mobile/prepare.sh ios
+      - name: Generate iOS project
+        run: cd mobile/build && npx cap add ios --packagemanager SPM
+      - name: Apply game icons
+        run: python3 mobile/icons.py ios
+      - name: Compile device app without signing
+        run: |
+          xcodebuild -version
+          xcodebuild -project mobile/build/ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/youssef-build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package and verify IPA
+        run: |
+          mkdir -p artifacts "$RUNNER_TEMP/youssef-package/Payload"
+          APP="$RUNNER_TEMP/youssef-build/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP"
+          test -s "$APP/App"
+          test -s "$APP/Info.plist"
+          cmp "$APP/public/index.html" index.html
+          ditto "$APP" "$RUNNER_TEMP/youssef-package/Payload/App.app"
+          (cd "$RUNNER_TEMP/youssef-package" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/artifacts/Youssef-Math-Compass-unsigned.ipa" Payload)
+          unzip -t artifacts/Youssef-Math-Compass-unsigned.ipa
+          /usr/bin/lipo -info "$APP/App"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Youssef-iOS-unsigned-IPA
+          path: artifacts/Youssef-Math-Compass-unsigned.ipa
+          if-no-files-found: error
